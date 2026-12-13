@@ -2,8 +2,6 @@ from datetime import datetime, timezone
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.models.user import User
-from app.models.booking import Booking
 from app.core.database import Base
 
 
@@ -57,9 +55,11 @@ class Event(Base):
     )
 
     bookings: Mapped[list["Booking"]] = relationship(
+        "Booking",
         back_populates="event",
     )
     created_by_user: Mapped["User"] = relationship(
+        "User",
         back_populates="created_events",
         foreign_keys=[created_by],
     )

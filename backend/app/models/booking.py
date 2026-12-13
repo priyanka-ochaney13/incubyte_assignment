@@ -2,8 +2,6 @@ from datetime import datetime, timezone
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.models.event import Event
-from app.models.user import User
 from app.core.database import Base
 
 
@@ -59,5 +57,5 @@ class Booking(Base):
         nullable=True,
     )
 
-    user: Mapped["User"] = relationship(back_populates="bookings")
-    event: Mapped["Event"] = relationship(back_populates="bookings")
+    user: Mapped["User"] = relationship("User", back_populates="bookings")
+    event: Mapped["Event"] = relationship("Event", back_populates="bookings")
