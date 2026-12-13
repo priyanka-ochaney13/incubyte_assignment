@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -6,8 +7,28 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
+from app.core.clock import Clock, get_clock
 from app.core.database import Base, get_db
 from app.main import app
+
+
+class FrozenClock:
+    def __init__(self, initial_time: datetime) -> None:
+        self.current_time = initial_time
+
+    def now(self) -> datetime:
+        return self.current_time
+
+    def set(self, value: datetime) -> None:
+        self.current_time = value
+
+
+@pytest.fixture
+def frozen_clock() -> Generator[FrozenClock, None, None]:
+    clock = FrozenClock(datetime(2024, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
+    app.dependency_overrides[get_clock] = lambda: clock
+    yield clock
+    app.dependency_overrides.pop(get_clock, None)
 
 
 @pytest.fixture
@@ -43,7 +64,7 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
     with TestClient(app) as test_client:
         yield test_client
 
-    app.dependency_overrides.clear()
+    app.dependency_overrides.pop(get_db, None)
     Base.metadata.drop_all(bind=test_engine)
     test_engine.dispose()
     db_path.unlink(missing_ok=True)
