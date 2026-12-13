@@ -1,6 +1,10 @@
 import bcrypt
+from datetime import datetime, timezone
+
+import jwt
 import pytest
 
+from app.core.security import ALGORITHM, SECRET_KEY
 from app.models import User
 
 
@@ -105,3 +109,104 @@ def test_password_is_hashed_not_stored_as_plaintext(client, db_session):
         )
     finally:
         db.close()
+
+
+def test_login_returns_token_with_user_id_and_expiry(client, db_session):
+    register_response = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Login User",
+            "email": "login@example.com",
+            "password": "login-password",
+        },
+    )
+    assert register_response.status_code == 201
+    user_id = register_response.json()["id"]
+
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "login@example.com",
+            "password": "login-password",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+
+    claims = jwt.decode(
+        body["access_token"],
+        SECRET_KEY,
+        algorithms=[ALGORITHM],
+    )
+    assert claims["sub"] == str(user_id)
+    assert isinstance(claims["exp"], int)
+    assert claims["exp"] > int(datetime.now(timezone.utc).timestamp())
+
+
+def test_wrong_password_and_unknown_email_return_identical_401(client):
+    register_response = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Existing User",
+            "email": "existing@example.com",
+            "password": "correct-password",
+        },
+    )
+    assert register_response.status_code == 201
+
+    wrong_password = client.post(
+        "/api/auth/login",
+        json={
+            "email": "existing@example.com",
+            "password": "wrong-password",
+        },
+    )
+    unknown_email = client.post(
+        "/api/auth/login",
+        json={
+            "email": "unknown@example.com",
+            "password": "correct-password",
+        },
+    )
+
+    assert wrong_password.status_code == 401
+    assert unknown_email.status_code == 401
+    assert wrong_password.json() == unknown_email.json()
+
+
+def test_login_normalizes_uppercase_email(client):
+    register_response = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Case User",
+            "email": "case@example.com",
+            "password": "case-password",
+        },
+    )
+    assert register_response.status_code == 201
+
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "  CASE@EXAMPLE.COM  ",
+            "password": "case-password",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"email": "person@example.com"},
+        {"password": "valid-password"},
+    ],
+)
+def test_login_rejects_missing_fields(client, payload):
+    response = client.post("/api/auth/login", json=payload)
+    assert response.status_code == 422
