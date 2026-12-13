@@ -1,7 +1,6 @@
 import bcrypt
 from datetime import datetime, timedelta, timezone
 import jwt
-from jwt.exceptions import InvalidTokenError as JWTError
 
 SECRET_KEY = "change-this-in-env"  # pull from config/env in real use
 ALGORITHM = "HS256"
@@ -24,5 +23,5 @@ def create_access_token(user_id: int, now: datetime) -> str:
 def decode_access_token(token: str) -> dict:
     try:
         return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
+    except jwt.PyJWTError:
         raise ValueError("Invalid or expired token")
