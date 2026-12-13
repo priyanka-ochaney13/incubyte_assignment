@@ -1,47 +1,75 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Query
+from datetime import datetime
+from typing import Optional
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
-from app.core.clock import Clock, get_clock
 from app.core.database import get_db
-from app.models.user import User
-from app.schemas.event import EventCreate, EventResponse
-from app.services.event_service import EventService
-
+from app.core.clock import Clock, get_clock
+from app.api.deps import get_current_user, require_admin
+from app.schemas.event import EventCreate, EventUpdate, EventOut, AddSeats
+from app.services import event_service
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
-
-@router.post(
-    "",
-    response_model=EventResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def create_event(
-    payload: EventCreate,
+# IMPORTANT: /search must be registered before /{event_id}
+@router.get("/search", response_model=list[EventOut])
+def search_events(
+    name: Optional[str] = None,
+    venue: Optional[str] = None,
+    category: Optional[str] = None,
+    date_from: Optional[datetime] = Query(None),
+    date_to: Optional[datetime] = Query(None),
+    price_min: Optional[int] = None,
+    price_max: Optional[int] = None,
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
-    admin: User = Depends(require_admin),
-) -> object:
-    if payload.event_date <= clock.now():
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Event date must be in the future",
-        )
+    user=Depends(get_current_user),
+):
+    return event_service.search_events(
+        db, clock.now(), name, venue, category, date_from, date_to, price_min, price_max
+    )
 
-    try:
-        return EventService(db).create_event(
-            event_code=payload.event_code,
-            name=payload.name,
-            venue=payload.venue,
-            category=payload.category,
-            event_date=payload.event_date,
-            ticket_price=payload.ticket_price,
-            seats_available=payload.seats_available,
-            created_by=admin.id,
-        )
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
+@router.get("", response_model=list[EventOut])
+def list_events(
+    db: Session = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    user=Depends(get_current_user),
+):
+    return event_service.list_events(db, clock.now())
+
+@router.post("", response_model=EventOut, status_code=201)
+def create_event(
+    data: EventCreate,
+    db: Session = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    admin=Depends(require_admin),
+):
+    return event_service.create_event(db, data, created_by=admin.id, now=clock.now())
+
+@router.put("/{event_id}", response_model=EventOut)
+def update_event(
+    event_id: int,
+    data: EventUpdate,
+    db: Session = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    admin=Depends(require_admin),
+):
+    return event_service.update_event(db, event_id, data, clock.now())
+
+@router.delete("/{event_id}", status_code=204)
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    admin=Depends(require_admin),
+):
+    event_service.soft_delete_event(db, event_id, clock.now())
+
+@router.post("/{event_id}/add-seats", response_model=EventOut)
+def add_seats(
+    event_id: int,
+    data: AddSeats,
+    db: Session = Depends(get_db),
+    admin=Depends(require_admin),
+):
+    return event_service.add_seats(db, event_id, data.seats)
