@@ -1,17 +1,17 @@
 # Event Ticket Booking System
 
-A full-stack event ticket booking application with a FastAPI backend and a React frontend (frontend in progress). Users can browse and search events, book tickets, and manage their bookings; admins can create, update, and delete events and manage seat capacity.
+A full-stack event ticket booking application with a FastAPI backend and a React frontend. Users can browse and search events, book tickets, and manage their bookings; admins can create, update, and delete events and manage seat capacity.
 
 ## Tech Stack
 
 - **Backend:** Python, FastAPI, SQLAlchemy, SQLite
 - **Auth:** JWT (via PyJWT), bcrypt password hashing
 - **Testing:** pytest, pytest-cov
-- **Frontend (in progress):** React, Tailwind CSS
+- **Frontend:** React, Tailwind CSS
 
 ## Project Structure
 
-\`\`\`
+```text
 backend/
   app/
     main.py
@@ -29,52 +29,71 @@ backend/
   tests/
     unit/            domain rules, security, clock, DB constraint tests
     integration/     endpoint tests (auth, events, search, booking, cancellation)
-\`\`\`
+```
 
 ## Setup and Running Locally
 
 ### Backend
 
 1. Navigate to the backend folder:
-   \`\`\`
+   ```powershell
    cd backend
-   \`\`\`
+   ```
 
 2. Create and activate a virtual environment:
-   \`\`\`
+   ```powershell
    python -m venv venv
-   venv\\Scripts\\activate       # Windows
+   venv\Scripts\activate         # Windows
    source venv/bin/activate    # macOS/Linux
-   \`\`\`
+   ```
 
 3. Install dependencies:
-   \`\`\`
+   ```powershell
    pip install -r requirements.txt
-   \`\`\`
+   ```
 
 4. Run the development server:
-   \`\`\`
+   ```powershell
    uvicorn app.main:app --reload
-   \`\`\`
+   ```
    The API will be available at `http://127.0.0.1:8000`.
 
 5. (Optional) Seed an admin user:
-   \`\`\`
+   ```bash
    ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=yourpassword python scripts/seed_admin.py
-   \`\`\`
+   ```
    On Windows PowerShell:
-   \`\`\`
+   ```powershell
    $env:ADMIN_EMAIL="admin@example.com"; $env:ADMIN_PASSWORD="yourpassword"; python scripts/seed_admin.py
-   \`\`\`
+   ```
 
 6. Run the test suite:
-   \`\`\`
+   ```bash
    pytest --cov=app --cov-report=term-missing tests/
-   \`\`\`
+   ```
 
 ### Frontend
 
-*Not yet implemented — instructions will be added once the React frontend is built.*
+1. Navigate to the frontend folder:
+   ```bash
+   cd frontend
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+   The frontend is available at [http://localhost:5173](http://localhost:5173).
+
+4. Run the Vitest suite:
+   ```bash
+   npm run test
+   ```
 
 ## API Overview
 
@@ -123,71 +142,68 @@ All AI chat history for this assessment is saved in the `prompts/` folder at the
 ## Test Report
 
 Run with:
-\`\`\`
+
+```bash
 pytest --cov=app --cov-report=term-missing tests/
-\`\`\`
+```
 
-\`\`\`
-Name                              Stmts   Miss  Cover   Missing
----------------------------------------------------------------
-app\\__init__.py                       0      0   100%
-app\\api\\deps.py                      21      0   100%
-app\\api\\routes\\auth.py               22      0   100%
-app\\api\\routes\\bookings.py           17      0   100%
-app\\api\\routes\\events.py             28      0   100%
-app\\core\\clock.py                     9      0   100%
-app\\core\\config.py                    4      0   100%
-app\\core\\database.py                 19      7    63%   19-21, 28-32
-app\\core\\security.py                 22      1    95%   12
-app\\domain\\errors.py                  2      0   100%
-app\\domain\\rules.py                  17      0   100%
-app\\main.py                          11      0   100%
-app\\models\\__init__.py                4      0   100%
-app\\models\\booking.py                17      0   100%
-app\\models\\event.py                  21      0   100%
-app\\models\\user.py                   15      0   100%
-app\\repositories\\event_repo.py       31      0   100%
-app\\schemas\\auth.py                  33      1    97%   16
-app\\schemas\\booking.py               11      0   100%
-app\\schemas\\event.py                 42      0   100%
-app\\services\\auth_service.py         26      0   100%
-app\\services\\booking_service.py      59      2    97%   55, 108
-app\\services\\event_service.py        82      2    98%   74, 84
----------------------------------------------------------------
-TOTAL                               513     13    97%
+**Result:** 164 tests passed in 27.98 seconds.
 
-164 passed in 27.98s
-\`\`\`
+| Area | Statements | Missed | Coverage |
+|---|---:|---:|---:|
+| `app/api/deps.py` | 21 | 0 | 100% |
+| `app/api/routes/auth.py` | 22 | 0 | 100% |
+| `app/api/routes/bookings.py` | 17 | 0 | 100% |
+| `app/api/routes/events.py` | 28 | 0 | 100% |
+| `app/core/clock.py` | 9 | 0 | 100% |
+| `app/core/config.py` | 4 | 0 | 100% |
+| `app/core/database.py` | 19 | 7 | 63% |
+| `app/core/security.py` | 22 | 1 | 95% |
+| `app/domain/errors.py` | 2 | 0 | 100% |
+| `app/domain/rules.py` | 17 | 0 | 100% |
+| `app/main.py` | 11 | 0 | 100% |
+| `app/models/__init__.py` | 4 | 0 | 100% |
+| `app/models/booking.py` | 17 | 0 | 100% |
+| `app/models/event.py` | 21 | 0 | 100% |
+| `app/models/user.py` | 15 | 0 | 100% |
+| `app/repositories/event_repo.py` | 31 | 0 | 100% |
+| `app/schemas/auth.py` | 33 | 1 | 97% |
+| `app/schemas/booking.py` | 11 | 0 | 100% |
+| `app/schemas/event.py` | 42 | 0 | 100% |
+| `app/services/auth_service.py` | 26 | 0 | 100% |
+| `app/services/booking_service.py` | 59 | 2 | 97% |
+| `app/services/event_service.py` | 82 | 2 | 98% |
+| **Overall** | **513** | **13** | **97%** |
 
-**97% statement coverage.** The uncovered lines in `app/core/database.py` are connection-setup branches not exercised by the test fixtures (which use their own isolated engine per test rather than the app's default `engine`); the single-line misses elsewhere are minor edge branches not worth a dedicated test.
+The uncovered lines in `app/core/database.py` are connection-setup branches not exercised by the test fixtures, which use isolated engines per test instead of the app's default engine. The remaining misses are minor edge branches.
 
 ## Frontend
 
-Not yet implemented.
-
-
+Built with React, Tailwind CSS, and react-router-dom. It includes Login and Register pages, an Events page with search/filtering, My Bookings, and an Admin area for creating, updating, deleting events and adding seats. A handful of component tests cover key flows with Vitest, React Testing Library, and MSW.
 
 ## Screenshots
-![1](screenshots/image.png)
-![2](screenshots/image-12.png)
-![3](screenshots/image-1.png)
-![4](screenshots/image-2.png)
-as max is 50 so booking 51 disables the button
-![5](screenshots/image-3.png)
-![6](screenshots/image-4.png)
-![7](screenshots/image-5.png)
-![8](screenshots/image-6.png)
-this is admin
-![9](screenshots/image-7.png)
-adding 5 more seats
-![10](screenshots/image-8.png)
-updated on user
-![11](screenshots/image-9.png)
-adding an event
-![12](screenshots/image-10.png)
-booked from user account and it reflected
-![13](screenshots/image-11.png)
-invalid login
-![14](screenshots/image-13.png)
-event code already in use
-![15](screenshots/image-14.png)
+
+### Application
+
+|  |  |
+|---|---|
+| ![Application overview](screenshots/image.png) | ![Event listing](screenshots/image-12.png) |
+| ![Event details](screenshots/image-1.png) | ![Booking limit](screenshots/image-2.png) |
+
+The booking limit disables the button because the event's available seat count is 50.
+
+|  |  |
+|---|---|
+| ![Application view](screenshots/image-3.png) | ![Application view](screenshots/image-4.png) |
+| ![Application view](screenshots/image-5.png) | ![Application view](screenshots/image-6.png) |
+| ![Admin view](screenshots/image-7.png) | ![Adding seats](screenshots/image-8.png) |
+| ![Updated event](screenshots/image-9.png) | ![Adding an event](screenshots/image-10.png) |
+| ![Booking update](screenshots/image-11.png) | ![Invalid login](screenshots/image-13.png) |
+| ![Event code already in use](screenshots/image-14.png) |  |
+
+### Database
+
+|  |  |
+|---|---|
+| ![Database view](image-15.png) | ![Database view](image-16.png) |
+| ![Database view](image-17.png) |  |
