@@ -164,3 +164,30 @@ TOTAL                               513     13    97%
 ## Frontend
 
 Not yet implemented.
+
+
+
+## Screenshots
+![1](screenshots/image.png)
+![2](screenshots/image-12.png)
+![3](screenshots/image-1.png)
+![4](screenshots/image-2.png)
+as max is 50 so booking 51 disables the button
+![5](screenshots/image-3.png)
+![6](screenshots/image-4.png)
+![7](screenshots/image-5.png)
+![8](screenshots/image-6.png)
+this is admin
+![9](screenshots/image-7.png)
+adding 5 more seats
+![10](screenshots/image-8.png)
+updated on user
+![11](screenshots/image-9.png)
+adding an event
+![12](screenshots/image-10.png)
+booked from user account and it reflected
+![13](screenshots/image-11.png)
+invalid login
+![14](screenshots/image-13.png)
+event code already in use
+![15](screenshots/image-14.png)

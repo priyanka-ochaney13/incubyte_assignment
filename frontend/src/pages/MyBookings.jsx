@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { cancelBooking, myBookings } from "../api/bookings";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 export default function MyBookings() {
@@ -17,8 +18,7 @@ export default function MyBookings() {
       setBookings(await myBookings());
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Unable to load bookings.",
+        getApiErrorMessage(err, "Unable to load bookings."),
       );
     } finally {
       setLoading(false);
@@ -35,8 +35,7 @@ export default function MyBookings() {
       } catch (err) {
         if (active) {
           setError(
-            err.response?.data?.detail ||
-              "Unable to load bookings.",
+            getApiErrorMessage(err, "Unable to load bookings."),
           );
         }
       } finally {
@@ -60,8 +59,7 @@ export default function MyBookings() {
       await loadBookings();
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Unable to cancel this booking.",
+        getApiErrorMessage(err, "Unable to cancel this booking."),
       );
     } finally {
       setCancellingId(null);

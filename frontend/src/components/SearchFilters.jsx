@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { searchEvents } from "../api/events";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 const emptyFilters = {
@@ -40,8 +41,10 @@ export default function SearchFilters({ onResults, onClear }) {
       onResults(await searchEvents(params));
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
+        getApiErrorMessage(
+          err,
           "Unable to search events.",
+        ),
       );
     }
   }

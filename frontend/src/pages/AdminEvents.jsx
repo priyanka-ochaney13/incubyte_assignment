@@ -6,6 +6,7 @@ import {
   listEvents,
 } from "../api/events";
 import EventForm from "../components/EventForm";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 export default function AdminEvents() {
@@ -24,8 +25,7 @@ export default function AdminEvents() {
       setEvents(await listEvents());
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Unable to load events.",
+        getApiErrorMessage(err, "Unable to load events."),
       );
     } finally {
       setLoading(false);
@@ -42,8 +42,7 @@ export default function AdminEvents() {
       } catch (err) {
         if (active) {
           setError(
-            err.response?.data?.detail ||
-              "Unable to load events.",
+            getApiErrorMessage(err, "Unable to load events."),
           );
         }
       } finally {
@@ -87,8 +86,7 @@ export default function AdminEvents() {
       await loadEvents();
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Unable to delete the event.",
+        getApiErrorMessage(err, "Unable to delete the event."),
       );
     }
   }
@@ -111,8 +109,7 @@ export default function AdminEvents() {
       await loadEvents();
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Unable to add seats.",
+        getApiErrorMessage(err, "Unable to add seats."),
       );
     }
   }

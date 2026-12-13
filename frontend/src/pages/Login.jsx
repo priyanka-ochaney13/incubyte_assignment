@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 export default function Login() {
@@ -20,8 +21,10 @@ export default function Login() {
       navigate("/", { replace: true });
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
+        getApiErrorMessage(
+          err,
           "Unable to log in. Please check your credentials.",
+        ),
       );
     }
   }

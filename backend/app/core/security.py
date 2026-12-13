@@ -1,8 +1,9 @@
 import bcrypt
 from datetime import datetime, timedelta, timezone
 import jwt
+from app.core.config import settings
 
-SECRET_KEY = "change-this-in-env"  # pull from config/env in real use
+SECRET_KEY = settings.secret_key
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 

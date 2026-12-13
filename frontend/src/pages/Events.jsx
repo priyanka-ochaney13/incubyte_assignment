@@ -4,6 +4,7 @@ import { listEvents } from "../api/events";
 import BookDialog from "../components/BookDialog";
 import EventCard from "../components/EventCard";
 import SearchFilters from "../components/SearchFilters";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 export default function Events() {
@@ -21,8 +22,7 @@ export default function Events() {
       setEvents(await listEvents());
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          "Unable to load events.",
+        getApiErrorMessage(err, "Unable to load events."),
       );
     } finally {
       setLoading(false);
@@ -39,8 +39,7 @@ export default function Events() {
       } catch (err) {
         if (active) {
           setError(
-            err.response?.data?.detail ||
-              "Unable to load events.",
+            getApiErrorMessage(err, "Unable to load events."),
           );
         }
       } finally {
@@ -102,6 +101,7 @@ export default function Events() {
       </div>
 
       <BookDialog
+        key={selectedEvent?.id ?? "closed"}
         event={selectedEvent}
         onClose={() => setSelectedEvent(null)}
         onBooked={loadEvents}

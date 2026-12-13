@@ -1,17 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { bookEvent } from "../api/bookings";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 export default function BookDialog({ event, onClose, onBooked }) {
   const [tickets, setTickets] = useState(1);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    setTickets(1);
-    setError("");
-  }, [event]);
 
   if (!event) return null;
 
@@ -26,8 +22,10 @@ export default function BookDialog({ event, onClose, onBooked }) {
       onClose();
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
+        getApiErrorMessage(
+          err,
           "Unable to book this event. Please try again.",
+        ),
       );
     } finally {
       setSubmitting(false);

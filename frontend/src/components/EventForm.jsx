@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { createEvent, updateEvent } from "../api/events";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 const emptyEvent = {
@@ -68,8 +69,10 @@ export default function EventForm({ mode = "create", event = null, onSaved, onCa
       onSaved?.();
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
+        getApiErrorMessage(
+          err,
           "Unable to save the event.",
+        ),
       );
     } finally {
       setSubmitting(false);
