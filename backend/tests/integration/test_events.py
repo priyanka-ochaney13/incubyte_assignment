@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.core.security import create_access_token
-from tests.factories import create_event, create_user
+from tests.factories import create_booking, create_event, create_user
 
 
 def future_iso() -> str:
@@ -262,3 +262,430 @@ def test_list_events_is_ordered_by_event_date_ascending(
         "EVT-MIDDLE",
         "EVT-LATER",
     ]
+
+
+@pytest.mark.parametrize("deleted", [False, True])
+def test_update_missing_or_soft_deleted_event_returns_404(
+    client,
+    db_session,
+    frozen_clock,
+    deleted,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event_id = 999999
+
+    if deleted:
+        event = create_event(
+            db,
+            created_by=admin.id,
+            deleted_at=frozen_clock.now(),
+        )
+        event_id = event.id
+
+    response = client.put(
+        f"/api/events/{event_id}",
+        json={"name": "Updated Name"},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_event_as_non_admin_returns_403(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    user = create_user(db, role="user")
+    event = create_event(db, created_by=admin.id)
+
+    response = client.put(
+        f"/api/events/{event.id}",
+        json={"name": "Updated Name"},
+        headers=bearer_for(user),
+    )
+
+    assert response.status_code == 403
+
+
+def test_partial_update_and_updated_at(client, db_session, frozen_clock):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(db, created_by=admin.id)
+    frozen_clock.set(frozen_clock.now() + timedelta(hours=2))
+
+    response = client.put(
+        f"/api/events/{event.id}",
+        json={
+            "name": "  Updated Name  ",
+            "category": "  Workshops  ",
+        },
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["name"] == "Updated Name"
+    assert body["category"] == "workshops"
+    assert body["venue"] == event.venue
+
+    db.refresh(event)
+    assert event.updated_at.replace(tzinfo=timezone.utc) == frozen_clock.now()
+
+
+def test_update_allows_event_keeping_its_own_code(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(db, created_by=admin.id, event_code="EVT-SELF")
+
+    response = client.put(
+        f"/api/events/{event.id}",
+        json={"event_code": " evt-self "},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["event_code"] == "EVT-SELF"
+
+
+def test_update_rejects_another_events_code_case_variant(
+    client,
+    db_session,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    first = create_event(db, created_by=admin.id, event_code="EVT-FIRST")
+    second = create_event(db, created_by=admin.id, event_code="EVT-SECOND")
+
+    response = client.put(
+        f"/api/events/{second.id}",
+        json={"event_code": " evt-first "},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 409
+    assert first.id != second.id
+
+
+def test_update_ignores_or_rejects_seats_available(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(
+        db,
+        created_by=admin.id,
+        seats_available=100,
+    )
+
+    response = client.put(
+        f"/api/events/{event.id}",
+        json={"name": "Updated", "seats_available": 1},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code in (200, 422)
+    db.refresh(event)
+    if response.status_code == 200:
+        assert event.seats_available == 100
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"ticket_price": -1},
+        {"event_date": "2020-01-01T00:00:00Z"},
+    ],
+)
+def test_update_rejects_negative_price_or_past_date(
+    client,
+    db_session,
+    payload,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(db, created_by=admin.id)
+
+    response = client.put(
+        f"/api/events/{event.id}",
+        json=payload,
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 422
+
+
+def test_price_change_does_not_change_existing_booking_total(
+    client,
+    db_session,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    attendee = create_user(db)
+    event = create_event(
+        db,
+        created_by=admin.id,
+        ticket_price=500,
+    )
+    booking = create_booking(
+        db,
+        user_id=attendee.id,
+        event_id=event.id,
+        tickets=3,
+        total_price=1500,
+    )
+
+    response = client.put(
+        f"/api/events/{event.id}",
+        json={"ticket_price": 900},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 200
+    db.refresh(booking)
+    assert booking.total_price == 1500
+
+
+def test_delete_missing_event_returns_404(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+
+    response = client.delete(
+        "/api/events/999999",
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 404
+
+
+def test_delete_event_as_non_admin_returns_403(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    user = create_user(db, role="user")
+    event = create_event(db, created_by=admin.id)
+
+    response = client.delete(
+        f"/api/events/{event.id}",
+        headers=bearer_for(user),
+    )
+
+    assert response.status_code == 403
+
+
+def test_delete_event_success_and_disappears_from_list_and_search(
+    client,
+    db_session,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(
+        db,
+        created_by=admin.id,
+        event_code="EVT-DELETE-ME",
+        name="Delete Me Conference",
+    )
+
+    delete_response = client.delete(
+        f"/api/events/{event.id}",
+        headers=bearer_for(admin),
+    )
+
+    assert delete_response.status_code == 204
+
+    list_response = client.get(
+        "/api/events",
+        headers=bearer_for(admin),
+    )
+    assert list_response.status_code == 200
+    assert event.id not in [item["id"] for item in list_response.json()]
+
+    search_response = client.get(
+        "/api/events/search",
+        params={"name": "Delete Me"},
+        headers=bearer_for(admin),
+    )
+    assert search_response.status_code == 200
+    assert search_response.json() == []
+
+
+def test_second_delete_returns_404(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(db, created_by=admin.id)
+    headers = bearer_for(admin)
+
+    first = client.delete(f"/api/events/{event.id}", headers=headers)
+    assert first.status_code == 204
+
+    second = client.delete(f"/api/events/{event.id}", headers=headers)
+    assert second.status_code == 404
+
+
+def test_booking_deleted_event_fails(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    attendee = create_user(db)
+    event = create_event(db, created_by=admin.id)
+
+    delete_response = client.delete(
+        f"/api/events/{event.id}",
+        headers=bearer_for(admin),
+    )
+    assert delete_response.status_code == 204
+
+    booking_response = client.post(
+        "/api/bookings",
+        json={"event_id": event.id, "tickets": 1},
+        headers=bearer_for(attendee),
+    )
+
+    assert booking_response.status_code in (404, 409)
+
+
+def test_prior_booking_remains_visible_in_my_bookings(
+    client,
+    db_session,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    attendee = create_user(db)
+    event = create_event(db, created_by=admin.id)
+    booking = create_booking(
+        db,
+        user_id=attendee.id,
+        event_id=event.id,
+        tickets=2,
+    )
+
+    delete_response = client.delete(
+        f"/api/events/{event.id}",
+        headers=bearer_for(admin),
+    )
+    assert delete_response.status_code == 204
+
+    response = client.get(
+        "/api/bookings/me",
+        headers=bearer_for(attendee),
+    )
+
+    assert response.status_code == 200
+    assert booking.id in [item["id"] for item in response.json()]
+
+
+def test_deleted_event_code_cannot_be_reused(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(
+        db,
+        created_by=admin.id,
+        event_code="EVT-RESERVED",
+    )
+
+    delete_response = client.delete(
+        f"/api/events/{event.id}",
+        headers=bearer_for(admin),
+    )
+    assert delete_response.status_code == 204
+
+    create_response = client.post(
+        "/api/events",
+        json=valid_event_payload(event_code=" evt-reserved "),
+        headers=bearer_for(admin),
+    )
+
+    assert create_response.status_code == 409
+
+
+def test_add_seats_as_non_admin_returns_403(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    attendee = create_user(db, role="user")
+    event = create_event(db, created_by=admin.id)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": 10},
+        headers=bearer_for(attendee),
+    )
+
+    assert response.status_code == 403
+
+
+def test_add_seats_missing_event_returns_404(client, db_session):
+    db = db_session()
+    admin = create_user(db, role="admin")
+
+    response = client.post(
+        "/api/events/999999/add-seats",
+        json={"seats": 10},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "seats",
+    [0, -1, 1.5, "5", None, 10001],
+)
+def test_add_seats_rejects_invalid_values(
+    client,
+    db_session,
+    seats,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(db, created_by=admin.id)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": seats},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("starting_seats", [0, 100])
+def test_add_seats_success_increases_exact_amount(
+    client,
+    db_session,
+    starting_seats,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(
+        db,
+        created_by=admin.id,
+        seats_available=starting_seats,
+    )
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": 25},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["seats_available"] == starting_seats + 25
+
+    db.refresh(event)
+    assert event.seats_available == starting_seats + 25
+
+
+def test_add_seats_over_total_cap_returns_422_or_409(
+    client,
+    db_session,
+):
+    db = db_session()
+    admin = create_user(db, role="admin")
+    event = create_event(
+        db,
+        created_by=admin.id,
+        seats_available=9990,
+    )
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": 11},
+        headers=bearer_for(admin),
+    )
+
+    assert response.status_code in (422, 409)
