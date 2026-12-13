@@ -1,12 +1,33 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import update, insert
 
 from app.core.security import create_access_token
 from app.core.database import Base
 from app.models import Booking, Event
 from tests.factories import create_booking, create_event, create_user
+
+from sqlalchemy.exc import IntegrityError
+
+
+def test_raw_insert_booking_for_missing_event_fails_fk_constraint(db_session):
+    db = db_session()
+    user = create_user(db)
+
+    with pytest.raises(IntegrityError):
+        db.execute(
+            insert(Booking.__table__).values(
+                user_id=user.id,
+                event_id=999999,  # no such event
+                tickets=1,
+                total_price=100,
+                booked_at=datetime.now(timezone.utc),
+                status="confirmed",
+            )
+        )
+        db.commit()
+    db.rollback()
 
 
 def bearer_for(user) -> dict[str, str]:
