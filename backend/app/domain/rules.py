@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 class DomainValidationError(ValueError):
@@ -25,8 +25,14 @@ def validate_ticket_count(tickets: object, seats_available: object) -> None:
         )
 
 
+def _as_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 def has_started(event_date: datetime, now: datetime) -> bool:
-    return event_date <= now
+    return _as_utc(event_date) <= _as_utc(now)
 
 
 def calculate_total_price(price: int, tickets: int) -> int:

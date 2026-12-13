@@ -1,17 +1,15 @@
 from datetime import datetime
-from pydantic import BaseModel, StrictInt, field_validator
+from pydantic import BaseModel, StrictInt
 
-TICKETS_PER_BOOKING_CAP = 100  
+TICKETS_PER_BOOKING_CAP = 100  # matches the CheckConstraint on Booking.tickets
+
 
 class BookingCreate(BaseModel):
+    event_id: StrictInt
     tickets: StrictInt
+    # Range/cap validation happens in the service layer, not here,
+    # so a missing/invalid event still returns 404 before 422.
 
-    @field_validator("tickets")
-    @classmethod
-    def validate_tickets(cls, v):
-        if v < 1 or v > TICKETS_PER_BOOKING_CAP:
-            raise ValueError("invalid ticket count")
-        return v
 
 class BookingOut(BaseModel):
     id: int
@@ -23,6 +21,8 @@ class BookingOut(BaseModel):
     status: str
     cancelled_at: datetime | None = None
     can_cancel: bool = False
+    event_name: str | None = None
+    event_date: datetime | None = None
 
     class Config:
         from_attributes = True

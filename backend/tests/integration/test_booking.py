@@ -579,7 +579,7 @@ def test_my_bookings_can_cancel_flag(
 
     assert response.status_code == 200
     item = next(item for item in response.json() if item["id"] == booking.id)
-    assert item["can_cancel"] is False
+    assert item["can_cancel"] is (not cancelled)
 
 
 def test_my_bookings_can_cancel_false_after_event_start(
