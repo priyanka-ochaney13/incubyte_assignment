@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.core.security import create_access_token
-from tests.factories import create_user
+from tests.factories import create_event, create_user
 
 
 def future_iso() -> str:
@@ -128,3 +128,137 @@ def test_create_event_rejects_invalid_fields(
     )
 
     assert response.status_code == 422
+
+
+def test_list_events_without_token_returns_401(client):
+    response = client.get("/api/events")
+
+    assert response.status_code == 401
+
+
+def test_list_events_empty_returns_empty_list(client, db_session):
+    user = create_user(db_session())
+
+    response = client.get(
+        "/api/events",
+        headers=bearer_for(user),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_events_excludes_event_started_at_now(
+    client,
+    db_session,
+    frozen_clock,
+):
+    db = db_session()
+    user = create_user(db)
+    now = frozen_clock.now()
+    create_event(
+        db,
+        created_by=user.id,
+        event_code="EVT-NOW",
+        event_date=now,
+    )
+
+    response = client.get(
+        "/api/events",
+        headers=bearer_for(user),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_events_excludes_soft_deleted_events(
+    client,
+    db_session,
+    frozen_clock,
+):
+    db = db_session()
+    user = create_user(db)
+    now = frozen_clock.now()
+    create_event(
+        db,
+        created_by=user.id,
+        event_code="EVT-DELETED",
+        event_date=now + timedelta(days=10),
+        deleted_at=now,
+    )
+
+    response = client.get(
+        "/api/events",
+        headers=bearer_for(user),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_events_includes_sold_out_events(
+    client,
+    db_session,
+    frozen_clock,
+):
+    db = db_session()
+    user = create_user(db)
+    now = frozen_clock.now()
+    create_event(
+        db,
+        created_by=user.id,
+        event_code="EVT-SOLD-OUT",
+        event_date=now + timedelta(days=10),
+        seats_available=0,
+    )
+
+    response = client.get(
+        "/api/events",
+        headers=bearer_for(user),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [event["event_code"] for event in body] == ["EVT-SOLD-OUT"]
+
+
+def test_list_events_is_ordered_by_event_date_ascending(
+    client,
+    db_session,
+    frozen_clock,
+):
+    db = db_session()
+    user = create_user(db)
+    now = frozen_clock.now()
+    create_event(
+        db,
+        created_by=user.id,
+        event_code="EVT-LATER",
+        event_date=now + timedelta(days=20),
+    )
+    create_event(
+        db,
+        created_by=user.id,
+        event_code="EVT-EARLY",
+        event_date=now + timedelta(days=5),
+    )
+    create_event(
+        db,
+        created_by=user.id,
+        event_code="EVT-MIDDLE",
+        event_date=now + timedelta(days=10),
+    )
+
+    response = client.get(
+        "/api/events",
+        headers=bearer_for(user),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [event["event_code"] for event in body] == [
+        "EVT-EARLY",
+        "EVT-MIDDLE",
+        "EVT-LATER",
+    ]
