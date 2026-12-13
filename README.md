@@ -67,6 +67,13 @@ backend/
    $env:ADMIN_EMAIL="admin@example.com"; $env:ADMIN_PASSWORD="yourpassword"; python scripts/seed_admin.py
    ```
 
+   Seed data created:
+   ```text
+   Admin login:  admin@example.com / AdminPass123
+   User login:   priya@example.com / UserPass123
+   User login:   rahul@example.com / UserPass123
+   ```
+
 6. Run the test suite:
    ```bash
    pytest --cov=app --cov-report=term-missing tests/
@@ -147,21 +154,21 @@ Run with:
 pytest --cov=app --cov-report=term-missing tests/
 ```
 
-**Result:** 164 tests passed in 27.98 seconds.
+**Result:** 164 tests passed in 22.54 seconds, with 2 Pydantic deprecation warnings.
 
 | Area | Statements | Missed | Coverage |
 |---|---:|---:|---:|
 | `app/api/deps.py` | 21 | 0 | 100% |
-| `app/api/routes/auth.py` | 22 | 0 | 100% |
+| `app/api/routes/auth.py` | 26 | 1 | 96% |
 | `app/api/routes/bookings.py` | 17 | 0 | 100% |
 | `app/api/routes/events.py` | 28 | 0 | 100% |
 | `app/core/clock.py` | 9 | 0 | 100% |
-| `app/core/config.py` | 4 | 0 | 100% |
-| `app/core/database.py` | 19 | 7 | 63% |
-| `app/core/security.py` | 22 | 1 | 95% |
+| `app/core/config.py` | 7 | 0 | 100% |
+| `app/core/database.py` | 19 | 4 | 79% |
+| `app/core/security.py` | 23 | 1 | 96% |
 | `app/domain/errors.py` | 2 | 0 | 100% |
 | `app/domain/rules.py` | 17 | 0 | 100% |
-| `app/main.py` | 11 | 0 | 100% |
+| `app/main.py` | 15 | 0 | 100% |
 | `app/models/__init__.py` | 4 | 0 | 100% |
 | `app/models/booking.py` | 17 | 0 | 100% |
 | `app/models/event.py` | 21 | 0 | 100% |
@@ -173,7 +180,7 @@ pytest --cov=app --cov-report=term-missing tests/
 | `app/services/auth_service.py` | 26 | 0 | 100% |
 | `app/services/booking_service.py` | 59 | 2 | 97% |
 | `app/services/event_service.py` | 82 | 2 | 98% |
-| **Overall** | **513** | **13** | **97%** |
+| **Overall** | **525** | **11** | **98%** |
 
 The uncovered lines in `app/core/database.py` are connection-setup branches not exercised by the test fixtures, which use isolated engines per test instead of the app's default engine. The remaining misses are minor edge branches.
 
@@ -205,5 +212,5 @@ The booking limit disables the button because the event's available seat count i
 
 |  |  |
 |---|---|
-| ![Database view](image-15.png) | ![Database view](image-16.png) |
-| ![Database view](image-17.png) |  |
+| ![Database view](screenshots/image-15.png) | ![Database view](screenshots/image-16.png) |
+| ![Database view](screenshots/image-17.png) |  |
